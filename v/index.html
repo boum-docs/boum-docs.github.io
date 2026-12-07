@@ -1,0 +1,15 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Document authentique</title><link rel="stylesheet" href="/common.css">
+<style>.seal{width:54px;height:54px;border-radius:50%;background:var(--mint);color:#fff;display:grid;place-items:center;flex:none;font-size:28px;font-weight:800}.fp{font:600 13px ui-monospace,Menlo,monospace;word-break:break-all;color:var(--ink2)}</style></head><body><main id="m"><div class="load">Vérification du document…</div></main>
+<script src="/common.js"></script><script>
+(async()=>{const m=$('#m'),[id,key]=location.hash.slice(1).split('.');
+ const fail=t=>{m.innerHTML=`<div class="err"><h1>Document introuvable</h1><p class="muted" style="margin-top:8px">${t}</p></div>`};
+ if(!/^[0-9a-f]{16}$/.test(id||'')||!/^[0-9a-f]{32}$/.test(key||''))return fail('Ce lien est incomplet. Scannez de nouveau le QR code du document.');
+ let d;try{d=unpack(await unseal(await aesKey(hex(key)),await getBin('d/'+id+'.bin')))}catch(e){return fail('Ce document n\'existe pas ou le lien a été modifié. S\'il vous a été présenté comme authentique, contactez le bailleur.')}
+ const x=d.meta,img=d.parts.find(p=>p.type==='image/jpeg'),pdf=d.parts.find(p=>p.type==='application/pdf'),iu=img?URL.createObjectURL(img.blob):'',pu=pdf?URL.createObjectURL(pdf.blob):'';
+ document.title=(x.kind||'Document')+' '+(x.no||'')+' · authentique';
+ m.innerHTML=`<div class="hero"><div class="seal">✓</div><div><h1>Document authentique</h1><p>${esc(x.kind||'Document')} n° ${esc(x.no||'')} · émis par ${esc(x.owner||'le bailleur')}</p></div></div>
+ <div class="card"><h2>À comparer avec votre exemplaire</h2><dl class="kv">${x.who?`<dt>Établi pour</dt><dd>${esc(x.who)}</dd>`:''}${x.lot?`<dt>Logement</dt><dd>${esc(x.adr||x.lot)}</dd>`:''}${x.ym?`<dt>Période</dt><dd>${ymL(x.ym)}</dd>`:''}${x.amount!=null?`<dt>Montant</dt><dd>${eur(x.amount)}</dd>`:''}${x.date?`<dt>Émis le</dt><dd>${fr(x.date)}</dd>`:''}</dl>
+ <p class="sm muted" style="margin-top:12px">Voici l'original conservé par le bailleur. Si le document qu'on vous a remis montre un autre montant, une autre date ou un autre nom, il a été modifié.</p>${x.fp?`<p class="xs muted" style="margin-top:10px">Empreinte</p><p class="fp">${esc(x.fp)}</p>`:''}</div>
+ <div class="card"><div class="row" style="margin-bottom:12px"><h2 style="margin:0">L'original</h2><span class="sp"></span>${pu?`<a class="btn" href="${pu}" download="${esc(pdf.name)}">Télécharger le PDF</a>`:''}</div>${iu?`<img class="doc" src="${iu}" alt="Document original">`:''}</div>
+ <p class="foot">Cette page n'affiche que ce document. Elle se lit sans compte ni mot de passe, uniquement avec le QR code imprimé dessus.</p>`})();
+</script></body></html>
